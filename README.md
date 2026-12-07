@@ -11,13 +11,20 @@ Quanta Costa is a [Claude Code](https://claude.com/claude-code) plugin that answ
 ```
 🧾 Period   ████░░░░░░░░  1.4 of 4.3 weeks gone · 2.9 wk left · renews in 20 days
    Week     ██████░░░░░░  50% used · 50% free · on track (resets Mon 12:00)
-   Session  3.3M tokens · $4.95 · last prompt $0.07 · 85k tokens   [Help]
+   Session  3.3M tokens · $4.95 · last prompt $0.07 · 85k tokens   [Help] [Collapse]
    Value    ████████████  $412.30 API value vs $200.00 plan (2.1×)
+```
+
+Short on room, on a laptop for example? **Collapse** shrinks it to one line, **Expand** brings it back:
+
+```
+🧾 Week 50% · on track · Session $4.95 · Value 2.1×   [Expand] [Help]
 ```
 
 ## Features
 
 - **Set up in a few clicks**: at the first start the band asks five short questions: language, plan (Pro, Max, Ultra, Team or Enterprise, or an API key), currency, monthly price and billing day. Click an answer or press its number; list prices are offered to click. Change them any time with "Change plan and price" at the end of the help, or `/quanta-costa setup`.
+- **Collapse to one line**: press Collapse (or `m` while the band has the focus) and the band takes a single line with the week, the pace, the session cost and the value. Expand brings it back. Quanta Costa remembers your choice for every session and the next start.
 - **Weekly limit bar** for Claude Pro, Max and Ultra: how much is used, how much is free, when it resets (weekday and time, as in the Claude app). Green, yellow from 70%, red from 90%. Without a weekly limit it shows a spend limit or the 5-hour window instead.
 - **Pace forecast**: know before you hit the limit. "on track" if your week lasts until the reset, otherwise "runs out Fri 14:00".
 - **Plan value**: the API value of all your sessions this period against your plan price, e.g. `2.1×`. Above 1× your subscription has paid for itself. If counting began after the period started, the row says since when. The last period's value stays in the help and the pane.

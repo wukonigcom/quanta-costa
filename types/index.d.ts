@@ -43,6 +43,6 @@ export type Setup = { step: SetupStep | 'idle' | 'closed'; draft: SetupDraft; er
 
 declare module 'claude-code' {
   interface PluginState {
-    'quanta-costa': { snap: Snapshot; isHelpOpen: boolean; setup: Setup }
+    'quanta-costa': { snap: Snapshot; isHelpOpen: boolean; setup: Setup; isCompact: boolean }
   }
 }

@@ -4,6 +4,7 @@ import type { On } from 'claude-code'
 const SURFACE_PROPS = {
   AbovePrompt: {
     hasSurvey: false,
+    isCollapsed: false,
     isWorking: false,
     maxRows: 20,
     bodyColumns: 110,

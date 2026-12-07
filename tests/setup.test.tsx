@@ -1,4 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
+import type { TestBody } from 'claude-code/testing'
 import type { ConfigRow, On } from 'claude-code'
 
 import { parseAmount, parseDay, priceChoices, stepsFor, unsynced, withSetup } from '../hooks/register'
@@ -8,6 +9,7 @@ const BAND = {
   component: 'AbovePrompt',
   props: {
     hasSurvey: false,
+    isCollapsed: false,
     isWorking: false,
     maxRows: 20,
     bodyColumns: 110,
@@ -58,7 +60,7 @@ const world = (on: On, files: Record<string, string> = {}, refuse: string[] = []
   return { files, sets }
 }
 
-const start = async ($: Parameters<Parameters<typeof test>[1]>[0]) => {
+const start = async ($: Parameters<TestBody>[0]) => {
   await $.session.start({ cwd: 'C:/work', surface: 'desktop', isInteractive: true })
   await $.session.measure({ context: { window: 200_000 }, rateLimits: LIMITS, cost: { usd: 10 }, changed: ['rateLimits', 'cost'] })
 }

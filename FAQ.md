@@ -30,7 +30,7 @@ All examples below use the same moment: **Saturday, October 10, 12:00**, a plan 
 ```
 🧾 Period   ████░░░░░░░░  1.6 of 4.3 weeks gone · 2.7 wk left · renews in 19 days
    Week     █████░░░░░░░  42% used · 58% free · on track (resets Mon 12:00)
-   Session  3.3M tokens · $4.95 · last prompt $0.07 · 85k tokens   [Help]
+   Session  3.3M tokens · $4.95 · last prompt $0.07 · 85k tokens   [Help] [Collapse]
    Value    ████████████  $412.30 API value vs $200.00 plan (2.1×)
 ```
 
@@ -42,6 +42,18 @@ All examples below use the same moment: **Saturday, October 10, 12:00**, a plan 
 | **Value** | Is my subscription paying off this period? |
 
 Period and Value only appear once you set `billingDay` and `planPrice`. Without settings you see Week and Session.
+
+### The band takes too much room. Can I make it smaller?
+
+Yes. Press **Collapse**, or `m` while the band has the focus, and the band shrinks to one line with the week, the pace, the session cost and the value:
+
+```
+🧾 Week 42% · on track · Session $4.95 · Value 2.1×   [Expand] [Help]
+```
+
+**Expand** brings the whole band back. Quanta Costa remembers your choice: every other open session follows within a minute, and the next start opens the band the same way. A 5-hour warning still shows under the line, since that is the limit that can stop you. The pane beside the chat always shows everything.
+
+Claude Code itself can also hide the whole band, with `[-]` at its right end or ctrl+x, ctrl+a in the terminal. Then nothing of it is on screen until you open it again.
 
 ### Are the costs real? Do I pay them?
 

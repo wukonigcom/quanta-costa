@@ -31,7 +31,7 @@ test('The worked examples in FAQ.md add up', () => {
   expect(tokenText(3_300_000, 'de')).toBe('3,3 Mio')
   expect(tokenText(85_000, 'de')).toBe('85 Tsd.')
   expect(duration(80 * 60000)).toBe('1h 20m')
-  const ultra = priceChoices('ultra', 'EUR', 0.89238)[0]
+  const ultra = priceChoices('ultra', 'EUR', 0.89238)[0]!
   expect([amountText(ultra.amount, 'EUR'), amountText(ultra.usd, 'USD')]).toEqual(['€178.00', '$200.00'])
   expect(amountText(180, 'EUR')).toBe('€180.00')
   expect((300 / (180 / 0.89238)).toFixed(1)).toBe('1.5')

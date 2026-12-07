@@ -6,6 +6,7 @@ const BAND = {
   component: 'AbovePrompt',
   props: {
     hasSurvey: false,
+    isCollapsed: false,
     isWorking: false,
     maxRows: 20,
     bodyColumns: 110,
@@ -62,7 +63,7 @@ test(
       expect(await ui.find({ text: /this period runs Sep 29 to Oct 29/ })).toBeDefined()
       expect(await ui.find({ key: 'helpbox' })).toBeDefined()
       expect(
-        await ui.find({ text: /^Active settings: language en · billing day 29 · EUR · plan €5\.00 · version 1\.8\.0$/ }),
+        await ui.find({ text: /^Active settings: language en · billing day 29 · EUR · plan €5\.00 · version 1.9.0$/ }),
       ).toBeDefined()
 
       await ui.press({ key: 'help' })

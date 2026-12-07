@@ -46,11 +46,14 @@ const snap = atom({ plugin: 'quanta-costa', key: 'snap' } as const, EMPTY)
 const isHelpOpen = atom({ plugin: 'quanta-costa', key: 'isHelpOpen' } as const, false)
 const SETUP_IDLE: Setup = { step: 'idle', draft: {}, error: null }
 const setupState = atom({ plugin: 'quanta-costa', key: 'setup' } as const, SETUP_IDLE)
+// The band on one line. The choice is kept in the store, so every session and every start follows it.
+const isCompact = atom({ plugin: 'quanta-costa', key: 'isCompact' } as const, false)
+const COMPACT = 'bandCompact'
 
 const BAR = 12
 const LOGO = '🧾' // "Il conto, per favore!"
 const DAY = 86_400_000
-export const VERSION = '1.8.0'
+export const VERSION = '1.9.0'
 const PLUGIN = 'quanta-costa'
 // The same view in a pane, opened with /quanta-costa: panes show on every surface, the iPhone app included.
 export const PANE = 'quanta-costa'
@@ -747,6 +750,10 @@ type Texts = {
   resets: (date: string) => string
   perPercent: (value: string) => string
   noReading: string
+  noReadingShort: string
+  collapse: string
+  expand: string
+  helpSize: string
   sessionMain: (tokens: string, cost: string) => string
   sessionLast: (cost: string, tokens: string) => string
   help: string
@@ -818,6 +825,11 @@ const TEXTS: Record<Lang, Texts> = {
     resets: date => `(resets ${date})`,
     perPercent: value => `· 1% ≈ ${value} value`,
     noReading: 'Week: no reading yet, it appears with the next reply.',
+    noReadingShort: 'Week: no reading yet',
+    collapse: 'Collapse',
+    expand: 'Expand',
+    helpSize:
+      'Size: "Collapse" shrinks the band to one line with the week, the session cost and the value. "Expand" brings the whole band back. Quanta Costa remembers your choice for every session. The key m does the same while the band has the focus.',
     sessionMain: (tokens, cost) => `${tokens} tokens · ${cost}`,
     sessionLast: (cost, tokens) => `· last prompt ${cost} · ${tokens} tokens`,
     help: 'Help',
@@ -917,6 +929,11 @@ const TEXTS: Record<Lang, Texts> = {
     resets: date => `(neu ab ${date})`,
     perPercent: value => `· 1 % ≈ ${value} Wert`,
     noReading: 'Woche: noch keine Messung, kommt mit der nächsten Antwort.',
+    noReadingShort: 'Woche: noch keine Messung',
+    collapse: 'Einklappen',
+    expand: 'Ausklappen',
+    helpSize:
+      'Größe: „Einklappen“ macht das Band zu einer Zeile mit Woche, Sitzungskosten und Wert. „Ausklappen“ holt das ganze Band zurück. Quanta Costa merkt sich die Wahl für alle Sitzungen. Die Taste m macht dasselbe, solange das Band den Fokus hat.',
     sessionMain: (tokens, cost) => `${tokens} Tokens · ${cost}`,
     sessionLast: (cost, tokens) => `· zuletzt ${cost} · ${tokens} Tokens`,
     help: 'Hilfe',
@@ -1271,6 +1288,18 @@ const showView = async ($: EngineInterface, cfg: Settings) => {
   return summaryText(s, cfg, s.now || (await $.clock.now()))
 }
 
+// Collapse or expand the band, here and, through the store, in every other session.
+const setSize = async ($: EngineInterface, compact: boolean) => {
+  await update($, isCompact, () => compact)
+  await storeSet($, COMPACT, compact)
+}
+
+// Take over the size another session chose. A store that cannot be read leaves the band as it is.
+const followSize = async ($: EngineInterface) => {
+  const stored = await storeGet($, COMPACT)
+  if (typeof stored === 'boolean' && stored !== (await read($, isCompact))) await update($, isCompact, () => stored)
+}
+
 // What the hooks share: the options Claude Code handed over, the picks from the setup steps, and
 // the settings both make together.
 type Ctx = { given: Record<string, unknown>; setupDoc: SetupDoc; cfg: Settings }
@@ -1278,7 +1307,7 @@ type Ctx = { given: Record<string, unknown>; setupDoc: SetupDoc; cfg: Settings }
 // The setup steps again, from the help or /quanta-costa setup, with what is set now filled in.
 const openSetup = async ($: EngineInterface, ctx: Ctx) => {
   await update($, isHelpOpen, () => false)
-  await update($, setupState, () => ({
+  await update($, setupState, (): Setup => ({
     step: 'language',
     draft: {
       language: ctx.cfg.lang,
@@ -1303,7 +1332,7 @@ const saveSetupPicks = async ($: EngineInterface, ctx: Ctx, draft: SetupDraft) =
   ctx.setupDoc = { done: true, plan: draft.plan, ...values }
   await saveSetup($, ctx.setupDoc).catch(() => undefined)
   ctx.cfg = toSettings(withSetup(ctx.given, ctx.setupDoc))
-  await update($, setupState, s => ({ ...s, step: 'closed', error: null }))
+  await update($, setupState, (s): Setup => ({ ...s, step: 'closed', error: null }))
   $.ui.invalidate('ui.render')
   $.ui.toast(TEXTS[ctx.cfg.lang].setupSaved)
   await bookPeriod($, ctx.cfg.planPrice, ctx.cfg.billingDay).catch(() => undefined)
@@ -1341,7 +1370,7 @@ export const register: Register = (on, options) => {
     if (JSON.stringify(ctx.cfg) !== before) $.ui.invalidate('ui.render')
     // Nothing set up yet: the setup steps show in the band, at every start until saved or turned off.
     if (!ctx.setupDoc.done && isAllDefault(ctx.cfg)) {
-      await update($, setupState, s => (s.step === 'idle' ? { step: 'language', draft: { language: ctx.cfg.lang }, error: null } : s))
+      await update($, setupState, (s): Setup => (s.step === 'idle' ? { step: 'language', draft: { language: ctx.cfg.lang }, error: null } : s))
     }
     await $.command
       .register({ name: PANE, description: TEXTS[ctx.cfg.lang].commandDescription })
@@ -1355,8 +1384,10 @@ export const register: Register = (on, options) => {
     })
     await bookPeriod($, ctx.cfg.planPrice, ctx.cfg.billingDay).catch(() => undefined)
     await notify($, noticeOptions()).catch(() => undefined)
+    await followSize($)
     $.clock.every(60_000, () => {
       void $.clock.now().then(now => update($, snap, s => ({ ...normalize(s), now })))
+      void followSize($)
     })
     return next(e)
   })
@@ -1613,6 +1644,95 @@ export const register: Register = (on, options) => {
       </Box>
     )
 
+    const helpBox = isOpen ? (
+      <Box key="helpbox" flexDirection="column" borderStyle="round" borderDimColor paddingX={2} paddingY={1} marginTop={1}>
+        <Text bold>{t.helpTitle}</Text>
+        {spaced([
+          helpItem(
+            period
+              ? t.helpPeriod(billingDay, shortDate(period.start, lang, 'UTC'), shortDate(period.end, lang, 'UTC'))
+              : t.helpPeriodUnset,
+          ),
+          helpItem(t.helpWeek),
+          helpItem(t.helpFive),
+          isSubscription ? helpItem(t.helpHypothetical, 'success') : helpItem(t.helpReal, 'warning'),
+          helpItem(t.helpTokens),
+          helpItem(t.helpLast),
+          helpItem(t.helpPace),
+          valueRatio !== null ? helpItem(t.helpPerPercent) : null,
+          helpItem(t.helpNotices),
+          valueRatio !== null ? helpItem(t.helpValue) : null,
+          last ? helpItem(last) : null,
+          currency === 'EUR' ? helpItem(t.helpEuro(dec(eurRate, 5, lang))) : null,
+          e.component === 'AbovePrompt' ? helpItem(t.helpSize) : null,
+        ])}
+        <Text>{' '}</Text>
+        <Text dimColor>
+          {t.helpActive(
+            billingDay >= 1 && billingDay <= 31 ? String(billingDay) : off,
+            currency,
+            planPrice > 0 ? money(planUsd, currency, eurRate, lang) : off,
+          )}
+        </Text>
+        {e.surface !== 'mobile' ? (
+          <Box key="setup-open" marginTop={1}>
+            <Button key="setup" label={t.changeSetup} onPress={() => openSetup($, ctx)} />
+          </Box>
+        ) : null}
+      </Box>
+    ) : null
+
+    const helpButton = (
+      <Button key="help" hotkey="h" label={isOpen ? t.closeHelp : t.help} onPress={() => update($, isHelpOpen, open => !open)} />
+    )
+
+    // Only the band changes size; the pane beside the chat always shows everything.
+    const isBand = e.component === 'AbovePrompt'
+    const compact = isBand && (await read($, isCompact))
+    const sizeButton = (
+      <Button key="size" hotkey="m" label={compact ? t.expand : t.collapse} onPress={() => setSize($, !compact)} />
+    )
+
+    if (compact) {
+      return (
+        <Box>
+          <Box key="logo" width={3} flexShrink={0}>
+            <Text>{LOGO}</Text>
+          </Box>
+          <Box flexDirection="column">
+            <Box key="compact" gap={1}>
+              {week ? <Text bold>{t.names[week.kind] ?? week.kind}</Text> : <Text dimColor>{t.noReadingShort}</Text>}
+              {week ? <Text color={colorFor(week.percentUsed)}>{pct(week.percentUsed, lang)}</Text> : null}
+              {week && forecast ? (
+                <Text color={forecast.isOnTrack ? 'success' : 'warning'}>
+                  {forecast.isOnTrack ? t.onTrack : t.runsOut(weekdayTime(forecast.runsOutAt, lang))}
+                </Text>
+              ) : null}
+              <Text dimColor>·</Text>
+              <Text bold>{t.session}</Text>
+              <Text>{money(s.usd, currency, eurRate, lang)}</Text>
+              {valueRatio !== null ? <Text dimColor>·</Text> : null}
+              {valueRatio !== null ? <Text bold>{t.value}</Text> : null}
+              {valueRatio !== null ? (
+                <Text color={valueRatio >= 1 ? 'success' : undefined} bold={valueRatio >= 1}>{`${dec(valueRatio, 1, lang)}×`}</Text>
+              ) : null}
+              {sizeButton}
+              {helpButton}
+            </Box>
+            {isShortTight && short ? (
+              <Text color="warning">
+                {t.shortWarn(
+                  pct(short.percentUsed, lang),
+                  short.resetsAt ? duration(Date.parse(short.resetsAt) - now, lang) : undefined,
+                )}
+              </Text>
+            ) : null}
+            {helpBox}
+          </Box>
+        </Box>
+      )
+    }
+
     return (
       <Box>
         <Box key="logo" width={3} flexShrink={0}>
@@ -1657,12 +1777,8 @@ export const register: Register = (on, options) => {
           {label(t.session)}
           <Text>{t.sessionMain(tokenText(s.tokens, lang), money(s.usd, currency, eurRate, lang))}</Text>
           <Text dimColor>{t.sessionLast(money(lastUsd, currency, eurRate, lang), tokenText(lastTokens, lang))}</Text>
-          <Button
-            key="help"
-            hotkey="h"
-            label={isOpen ? t.closeHelp : t.help}
-            onPress={() => update($, isHelpOpen, open => !open)}
-          />
+          {helpButton}
+          {isBand ? sizeButton : null}
         </Box>
 
         {valueRatio !== null ? (
@@ -1699,42 +1815,7 @@ export const register: Register = (on, options) => {
           </Text>
         ) : null}
 
-        {isOpen ? (
-          <Box key="helpbox" flexDirection="column" borderStyle="round" borderDimColor paddingX={2} paddingY={1} marginTop={1}>
-            <Text bold>{t.helpTitle}</Text>
-            {spaced([
-              helpItem(
-                period
-                  ? t.helpPeriod(billingDay, shortDate(period.start, lang, 'UTC'), shortDate(period.end, lang, 'UTC'))
-                  : t.helpPeriodUnset,
-              ),
-              helpItem(t.helpWeek),
-              helpItem(t.helpFive),
-              isSubscription ? helpItem(t.helpHypothetical, 'success') : helpItem(t.helpReal, 'warning'),
-              helpItem(t.helpTokens),
-              helpItem(t.helpLast),
-              helpItem(t.helpPace),
-              valueRatio !== null ? helpItem(t.helpPerPercent) : null,
-              helpItem(t.helpNotices),
-              valueRatio !== null ? helpItem(t.helpValue) : null,
-              last ? helpItem(last) : null,
-              currency === 'EUR' ? helpItem(t.helpEuro(dec(eurRate, 5, lang))) : null,
-            ])}
-            <Text>{' '}</Text>
-            <Text dimColor>
-              {t.helpActive(
-                billingDay >= 1 && billingDay <= 31 ? String(billingDay) : off,
-                currency,
-                planPrice > 0 ? money(planUsd, currency, eurRate, lang) : off,
-              )}
-            </Text>
-            {e.surface !== 'mobile' ? (
-              <Box key="setup-open" marginTop={1}>
-                <Button key="setup" label={t.changeSetup} onPress={() => openSetup($, ctx)} />
-              </Box>
-            ) : null}
-          </Box>
-        ) : null}
+        {helpBox}
         </Box>
       </Box>
     )

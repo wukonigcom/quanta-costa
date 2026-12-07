@@ -41,7 +41,8 @@ test('A stale value.json written back by another session never counts a cost twi
     plugin: 'quanta-costa',
     surface: 'desktop',
     component: 'AbovePrompt',
-    props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 110, scroll: { offset: 0, bodyRows: 19 }, view: {} },
+    props: { hasSurvey: false,
+    isCollapsed: false, isWorking: false, maxRows: 20, bodyColumns: 110, scroll: { offset: 0, bodyRows: 19 }, view: {} },
   })
   expect(await ui.find({ text: /^\$140\.00 API value vs \$200\.00 plan$/ })).toBeDefined()
   await ui.unmount()
